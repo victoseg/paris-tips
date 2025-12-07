@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    container_name: paris-tips-db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: paris_tips_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+      
+  api:
+    build: .
+    container_name: paris-tips-api
+    environment:
+      DATABASE_URL: postgresql://user:password@db:5432/paris_tips_db
+      SECRET_KEY: votre-cle-secrete-jwt
+      SMTP_SERVER: smtp.gmail.com
+      SMTP_PORT: 587
+      SMTP_USER: victoria.sgra@gmail.com
+      SMTP_PASSWORD: ztss pcjf jvkv ljex
+    ports:
+      - "5000:5000"
+    volumes:
+      - .:/app
+      - ./uploads:/app/uploads
+    depends_on:
+      - db
+    networks:
+      - app-network
+    command: python app/main.py
+    
+volumes:
+  postgres_data:
+  
+networks:
+  app-network:
+    driver: bridge

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paris Tips - Carnet d'adresses</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style-modern.css') }}">
+</head>
+<body>
+    <div id="auth-panel" class="panel">
+        <div id="auth-initial-view">
+            <h3>Connexion</h3>
+            <button onclick="showLoginForm()" class="btn-primary">Se connecter</button>
+            <button onclick="showRegisterForm()" class="btn-secondary">Créer un compte</button>
+        </div>
+
+        <div id="logged-in-view" style="display: none;">
+            <h3>Mon compte</h3>
+            <div class="user-card">
+                <div id="user-avatar-display" style="
+                    width: 44px; 
+                    height: 44px; 
+                    border-radius: 50%; 
+                    border: 2px solid #667eea;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 22px;
+                    overflow: hidden;
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                ">👤</div>
+                <div style="flex: 1; min-width: 0;">
+                    <div id="user-name-display" class="user-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                    <div id="user-email-display" class="user-stats" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                </div>
+            </div>
+            <button onclick="logout()" class="btn-small" style="width: 100%; margin-top: 10px;">
+                Se déconnecter
+            </button>
+        </div>
+
+        <div id="login-view" style="display: none;">
+            <h3>Connexion</h3>
+            <div class="space-y-3">
+                <input 
+                    type="email" 
+                    id="login-email" 
+                    placeholder="Email" 
+                    class="input"
+                />
+                <input 
+                    type="password" 
+                    id="login-password" 
+                    placeholder="Mot de passe" 
+                    class="input"
+                />
+                <button onclick="login()" class="btn-primary">Se connecter</button>
+                <button onclick="showForgotPasswordForm()" class="btn-secondary" style="width: 100%; margin-top: 10px;">
+                    Mot de passe oublié ?
+                </button>
+                <button onclick="backToInitial()" class="btn-secondary" style="width: 100%; margin-top: 10px;">
+                    Retour
+                </button>
+            </div>
+        </div>
+
+        <div id="forgot-password-view" style="display: none;">
+            <h3>Mot de passe oublié</h3>
+            <p style="color: #666; font-size: 0.9rem; margin-bottom: 16px;">
+                Entrez votre email pour recevoir un lien de réinitialisation
+            </p>
+            <div class="space-y-3">
+                <input 
+                    type="email" 
+                    id="forgot-email" 
+                    placeholder="Email" 
+                    class="input"
+                />
+                <button onclick="sendResetEmail()" class="btn-primary">Envoyer le lien</button>
+                <button onclick="backToLoginForm()" class="btn-secondary" style="width: 100%; margin-top: 10px;">
+                    Retour
+                </button>
+            </div>
+        </div>
+
+        <div id="register-view" style="display: none;">
+            <h3>Inscription</h3>
+            <div class="space-y-3">
+                <input 
+                    type="text" 
+                    id="register-name" 
+                    placeholder="Nom d'utilisateur" 
+                    class="input"
+                />
+                <input 
+                    type="email" 
+                    id="register-email" 
+                    placeholder="Email" 
+                    class="input"
+                />
+                <input 
+                    type="password" 
+                    id="register-password" 
+                    placeholder="Mot de passe (min. 8 caractères)" 
+                    class="input"
+                />
+                <input 
+                    type="file" 
+                    id="register-avatar" 
+                    accept="image/*" 
+                    class="input"
+                />
+                <button onclick="register()" class="btn-primary">Créer mon compte</button>
+                <button onclick="backToInitial()" class="btn-secondary" style="width: 100%; margin-top: 10px;">
+                    Retour
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="filters-panel" class="panel">
+        <h3> Filtres</h3>
+        <button onclick="toggleFilters()" class="btn-toggle" style="display: none;">
+            <span id="filter-toggle-icon">▶</span>
+        </button>
+        
+        <div id="filters-content">
+            <div class="filter-group">
+                <label>Type</label>
+                <select id="filter-type" onchange="applyFilters()">
+                    <option value="">Tous</option>
+                    <option value="bar">🍺 Bar</option>
+                    <option value="restaurant">🍽️ Restaurant</option>
+                    <option value="club">🎵 Club</option>
+                    <option value="cafe">☕ Café</option>
+                    <option value="culturel">🎨 Culturel</option>
+                    <option value="autre">📍 Autre</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label>Note minimale: <span id="rating-value">1</span>/5</label>
+                <input type="range" id="filter-rating" min="1" max="5" value="1" oninput="updateRatingDisplay()" onchange="applyFilters()">
+                <div class="stars" id="stars-display">★☆☆☆☆</div>
+            </div>
+            
+            <div class="filter-group">
+                <label>Créé par</label>
+                <select id="filter-user" onchange="applyFilters()">
+                    <option value="">Tous les utilisateurs</option>
+                </select>
+            </div>
+            
+            <button onclick="resetFilters()" class="btn-secondary">Réinitialiser</button>
+        </div>
+    </div>
+
+    <div id="logo-container" style="
+        position: absolute;
+        top: -40px;
+        left: 140px;
+        z-index: 1000;
+        display: flex;
+        justify-content: center;
+    ">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Paris Tips" style="
+            height: 270px;
+            width: auto;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.15));
+        ">
+    </div>
+
+    <div id="search-bar">
+        <input type="text" id="search-input" placeholder=" Rechercher une adresse à Paris..." onkeyup="searchAddress()">
+        <div id="search-results"></div>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="place-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Ajouter un lieu</h2>
+            
+            <div class="form-group">
+                <label>Nom du lieu</label>
+                <input type="text" id="place-name" class="input" placeholder="Le Marais Coffee">
+            </div>
+            
+            <div class="form-group">
+                <label>Adresse</label>
+                <input type="text" id="place-address" class="input" placeholder="Trouvée automatiquement">
+            </div>
+            
+            <div class="form-group">
+                <label>Type</label>
+                <select id="place-type" class="input">
+                    <option value="bar">🍺 Bar</option>
+                    <option value="restaurant">🍽️ Restaurant</option>
+                    <option value="club">🎵 Club</option>
+                    <option value="cafe">☕ Café</option>
+                    <option value="culturel">🎨 Culturel</option>
+                    <option value="autre">📍 Autre</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Note: <span id="modal-rating-value">5</span>/5</label>
+                <input type="range" id="place-rating" min="1" max="5" value="5" oninput="updateModalRating()">
+                <div class="stars" id="modal-stars">★★★★★</div>
+            </div>
+            
+            <div class="form-group">
+                <label>Commentaire</label>
+                <textarea id="place-comment" class="input" rows="3" placeholder="Partagez votre expérience..."></textarea>
+            </div>
+            
+            <div class="btn-group">
+                <button onclick="closeModal()" class="btn-secondary">Annuler</button>
+                <button onclick="savePlace()" class="btn-primary">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script src="{{ url_for('static', filename='js/map.js') }}"></script>
+</body>
+</html>
